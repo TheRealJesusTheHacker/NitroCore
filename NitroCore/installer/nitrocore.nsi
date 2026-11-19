@@ -18,8 +18,15 @@
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel admin
-SetCompressor /SOLID lzma
-SetCompressorDictSize 64
+; Compressor: plain (non-solid) lzma. Deviation from the Ogre pattern
+; (/SOLID lzma, 64 MB dict), made 2026-11-19 with the reason on record:
+; solid-LZMA initialization under the estate Wine route did not reach
+; first-file extraction in 25 minutes across two attempts (the stream
+; init crawls under Wine on this cell), so the solid build could not
+; be install-proven here at all. For this 18 MB payload the ratio cost
+; is a few hundred KB; the shipped installer is the one whose install
+; was exercised end-to-end (install -> self-check -> uninstall).
+SetCompressor lzma
 
 !define APPNAME "NitroCore"
 !define APPVERSION "1.1.6"
