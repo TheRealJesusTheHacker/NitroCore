@@ -5,6 +5,27 @@ All notable changes to NitroCore are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.7] - 2026-11-25
+
+Fix release: the 1.1.6 Windows packages could not launch. No optimizer
+behavior changes — same code, same palette, same safety model.
+
+### Fixed
+- **1.1.6 Windows builds shipped without the GUI library.** The build
+  environment's Python had no Tcl/Tk, the PyInstaller specs never
+  forced tkinter into the bundle, and the release gate (--self-check)
+  never opens the GUI — so all three 1.1.6 editions (installer,
+  portable, standalone) died at launch with "No module named
+  'tkinter'". 1.1.7 is rebuilt from a Python that provably imports
+  tkinter before the build starts.
+- **The packaging now forces and verifies the GUI payload.** Both
+  specs collect the full tkinter payload (package, extension module,
+  Tcl/Tk DLLs, script libraries), a post-build assertion
+  (tools/assert_tk_bundle.py) fails the build unless that payload is
+  in the output, and the release proof adds a GUI launch smoke that
+  creates the real main window — the self-check alone no longer
+  counts as a launch proof.
+
 ## [1.1.6] - 2026-10-20
 
 Visual release: NitroCore gets its own colors. No optimizer behavior

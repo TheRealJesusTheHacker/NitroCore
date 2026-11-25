@@ -23,16 +23,25 @@
 # logs and registry-undo snapshots under %APPDATA%\NitroCore —
 # see portable/README-PORTABLE.txt, which ships inside the zip.
 
+from PyInstaller.utils.hooks import collect_all
+
 block_cipher = None
+
+# tkinter is imported lazily (main.py _import_gui), so modulegraph
+# treats a missing tkinter as non-fatal and the 1.1.6 build shipped
+# with no Tcl/Tk at all when the build Python lacked it. Force the
+# whole tkinter payload (package, _tkinter.pyd, Tcl/Tk DLLs and the
+# Tcl/Tk script libraries) into the bundle explicitly.
+tk_datas, tk_binaries, tk_hiddenimports = collect_all('tkinter')
 
 a = Analysis(
     ['main.py'],
     pathex=[],
-    binaries=[],
+    binaries=tk_binaries,
     datas=[
         ('assets/icon.ico', 'assets'),
-    ],
-    hiddenimports=['psutil', 'win32service', 'win32serviceutil', 'pywintypes'],
+    ] + tk_datas,
+    hiddenimports=['psutil', 'win32service', 'win32serviceutil', 'pywintypes', 'tkinter'] + tk_hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

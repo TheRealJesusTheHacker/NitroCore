@@ -1,4 +1,4 @@
-; NitroCore 1.1.6 — NSIS installer (owner work order 2026-11-19: a proper
+; NitroCore 1.1.7 — NSIS installer (owner work order 2026-11-19: a proper
 ; .exe installer, not just the source zip / bare portable .exe).
 ; Wraps the PyInstaller one-folder build (nitrocore-portable.spec — the
 ; same layout the portable edition ships) with the house install
@@ -29,7 +29,7 @@ RequestExecutionLevel admin
 SetCompressor lzma
 
 !define APPNAME "NitroCore"
-!define APPVERSION "1.1.6"
+!define APPVERSION "1.1.7"
 !define VENDOR "Sentinel Safeguard LLC"
 !define UPGRADE_UUID "fda62be2-f51a-4a63-9b1b-ad1f2d30db9c"
 !ifndef PAYLOAD
@@ -47,12 +47,12 @@ InstallDirRegKey HKLM "Software\Sentinel Safeguard\NitroCore" "InstallDir"
 Icon "${ICONFILE}"
 UninstallIcon "${ICONFILE}"
 
-VIProductVersion "1.1.6.0"
+VIProductVersion "1.1.7.0"
 VIAddVersionKey "ProductName" "NitroCore"
 VIAddVersionKey "CompanyName" "Sentinel Safeguard LLC"
 VIAddVersionKey "FileDescription" "NitroCore - Windows system optimizer from Sentinel Safeguard LLC"
-VIAddVersionKey "FileVersion" "1.1.6.0"
-VIAddVersionKey "ProductVersion" "1.1.6"
+VIAddVersionKey "FileVersion" "1.1.7.0"
+VIAddVersionKey "ProductVersion" "1.1.7"
 VIAddVersionKey "LegalCopyright" "Sentinel Safeguard LLC"
 
 Page directory
