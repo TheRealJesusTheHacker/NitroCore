@@ -60,7 +60,11 @@ def _names_from_exe(path):
     from PyInstaller.archive.readers import CArchiveReader
 
     reader = CArchiveReader(path)
-    return list(reader.entries.keys())
+    toc = reader.toc
+    if isinstance(toc, dict):
+        return list(toc.keys())
+    # PyInstaller 6: toc is a list of tuples whose last item is the name.
+    return [entry[-1] if not isinstance(entry, str) else entry for entry in toc]
 
 
 def check(path):
