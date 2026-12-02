@@ -8,7 +8,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D6?style=flat-square)](https://www.microsoft.com/windows)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
-**Status:** Released. Current version **1.1.6** — the same version string is carried in `pyproject.toml`, `NitroCore/VERSION`, and `source/__init__.py` (`__version__`), and a test (`tests/test_version.py`) asserts they stay in sync. (1.1.6 is a visual release: the interface now wears NitroCore's own nitrous-azure palette — no behavior changes; see the changelog.) Distributed via winget, as a standalone `.exe` from GitHub Releases, and from source (Python 3.9+, Windows). A portable edition (`NitroCorePortable.zip`, a one-folder build with no installer — see Option B2 below) ships as of [v1.1.4](https://github.com/TheRealJesusTheHacker/NitroCore/releases/tag/v1.1.4); the 1.1.3 release and earlier ship only the single-file `.exe` and `SHA256SUMS.txt`. NitroCore is **not published on PyPI** — there is no publish workflow in this repo, and the pip paths below build and install from this source tree.
+**Status:** Released. Current version **1.1.7** — the same version string is carried in `pyproject.toml`, `NitroCore/VERSION`, and `source/__init__.py` (`__version__`), and a test (`tests/test_version.py`) asserts they stay in sync. (1.1.7 is a dependency-maintenance release: build-tool security bumps and hash-locked installs — no behavior changes; see the changelog.) Distributed via winget, as a standalone `.exe` from GitHub Releases, and from source (Python 3.9+, Windows). A portable edition (`NitroCorePortable.zip`, a one-folder build with no installer — see Option B2 below) ships as of [v1.1.4](https://github.com/TheRealJesusTheHacker/NitroCore/releases/tag/v1.1.4); the 1.1.3 release and earlier ship only the single-file `.exe` and `SHA256SUMS.txt`. NitroCore is **not published on PyPI** — there is no publish workflow in this repo, and the pip paths below build and install from this source tree.
 
 ## Contents
 
@@ -129,7 +129,7 @@ NitroCore runs elevated and changes system state, so the safety mechanisms are p
 winget install TheRealJesusTheHacker.NitroCore
 ```
 
-The winget manifests for the current version (1.1.6) are published in microsoft/winget-pkgs; see [winget/README.md](winget/README.md) for the manifest reference, installer URL, and verified SHA-256.
+The winget manifests for 1.1.6 are published in microsoft/winget-pkgs; see [winget/README.md](winget/README.md) for the manifest reference, installer URL, and verified SHA-256.
 
 ### Option B — Ready-to-run .exe
 
@@ -161,7 +161,7 @@ Requires Python 3.9+ on Windows.
 ```powershell
 git clone https://github.com/TheRealJesusTheHacker/NitroCore.git
 cd NitroCore\NitroCore
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.lock.txt
 python main.py
 ```
 
@@ -169,7 +169,7 @@ The GUI path enforces the admin gate described above — started from a normal s
 
 ### Option D — pip install from source / local wheel
 
-The packaging in the root `pyproject.toml` (and `NitroCore/setup.py`) builds the importable `source` package — the same package `main.py` imports as `source.*`. From the repository root:
+The packaging in the root `pyproject.toml` (and `NitroCore/setup.py`) builds the importable `source` package — the same package `main.py` imports as `source.*`. For a fully hash-verified install, first install the runtime lock (`pip install --require-hashes -r NitroCore\requirements.lock.txt`, Option C) so the exact pinned dependencies are already in place, hash-verified, before running this. From the repository root:
 
 ```powershell
 pip install .
@@ -179,13 +179,14 @@ pip install .
 
 ```powershell
 python -m build --wheel
-pip install dist\nitrocore-1.1.6-py3-none-any.whl
+pip install dist\nitrocore-1.1.7-py3-none-any.whl
 ```
 
 Two honest caveats:
 
 - There is **no console-script entry point** — neither `pyproject.toml` nor `setup.py` defines one, so pip does not create a `nitrocore` command. The application is run as `python main.py` from the `NitroCore\` folder (Option C), or via the `.exe` / winget installs. The pip path installs the `source` package itself, which is what the test suite and other tooling import.
 - Runtime dependencies are pinned exactly in `NitroCore/requirements.txt` (`psutil==7.0.0`, `pywin32==312`); `pywin32` is Windows-only, so on non-Windows platforms the corresponding entry in `pyproject.toml` carries a `sys_platform == 'win32'` marker and is skipped.
+- Hash locking (2026-10-25): every requirements file has a committed `.lock.txt` sibling carrying the full resolved set with a sha256 for every artifact, and every install instruction in this repo uses `pip install --require-hashes -r <lock>`, which fails loudly on any mismatch. One bounded exception: `pip install .` under build isolation fetches the `pyproject.toml` build requirement (`setuptools==84.1.0`, already an exact pin) without hash verification, because pip cannot hash-check build-isolated dependencies — install the dev lock first and add `--no-build-isolation` to close even that gap.
 
 ## Usage
 
@@ -240,7 +241,7 @@ NitroCore writes nothing else of its own outside the system locations its cleanu
 Clone the repo (Option C above), then install the dev requirements. On Windows, install both files; on Linux/macOS, the dev file alone is enough and is deliberately Linux-safe (it does not pull in `pywin32`):
 
 ```powershell
-pip install -r NitroCore\requirements-dev.txt
+pip install --require-hashes -r NitroCore\requirements-dev.lock.txt
 ```
 
 Run the suite, linters, and formatter check — the same commands CI runs:
@@ -259,7 +260,8 @@ Building the `.exe` locally uses the same spec the release workflow uses:
 
 ```powershell
 cd NitroCore
-pip install pyinstaller==6.11.1
+pip install --require-hashes -r requirements.lock.txt
+pip install --require-hashes -r requirements-release.lock.txt
 pyinstaller --noconfirm nitrocore.spec
 ```
 
@@ -307,9 +309,9 @@ Pull requests are welcome. A few ground rules:
 bc1qvydns2fmyjzj55wzxq7ta28nxdhcmu9l9m6yg0
 ```
 
-**Contact** — business inquiries: **Sentinelsafeguard@outlook.com**
+**Contact** — business inquiries: **sentinel@sentinelsafeguard.net**
 
-**Security vulnerabilities:** do not open a public issue — email Sentinelsafeguard@outlook.com instead. See [SECURITY.md](SECURITY.md).
+**Security vulnerabilities:** do not open a public issue — email sentinel@sentinelsafeguard.net instead. See [SECURITY.md](SECURITY.md).
 
 **Changelog** — all notable changes are documented in [CHANGELOG.md](CHANGELOG.md).
 

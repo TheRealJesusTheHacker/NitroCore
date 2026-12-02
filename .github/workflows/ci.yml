@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.11"
       - name: Byte-compile every module
@@ -30,11 +30,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install -r NitroCore/requirements.txt
+        # Hash-locked (owner policy 2026-10-25): verified against
+        # NitroCore/requirements.lock.txt; fails loudly on mismatch.
+        run: pip install --require-hashes -r NitroCore/requirements.lock.txt
       - name: Byte-compile every module
         run: python -m compileall -q NitroCore
 
@@ -43,14 +45,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.11"
       - name: Install test dependencies
         # requirements-dev.txt is Linux-safe: it does NOT pull in
         # requirements.txt (pywin32 has no Linux wheels). The suite only
         # exercises non-mutating logic and dry-run paths.
-        run: pip install -r NitroCore/requirements-dev.txt
+        # Hash-locked (owner policy 2026-10-25): installs the lock
+        # generated from those pins; fails loudly on any mismatch.
+        run: pip install --require-hashes -r NitroCore/requirements-dev.lock.txt
       - name: Run pytest
         run: python -m pytest NitroCore/tests -v
 
@@ -59,11 +63,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.11"
       - name: Install linters
-        run: pip install -r NitroCore/requirements-dev.txt
+        run: pip install --require-hashes -r NitroCore/requirements-dev.lock.txt
       - name: Ruff check
         run: ruff check NitroCore
       - name: Black format check
