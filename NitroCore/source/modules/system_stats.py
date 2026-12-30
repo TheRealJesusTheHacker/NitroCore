@@ -40,7 +40,10 @@ class SystemStats:
     """Collects CPU, memory, disk, and power plan metrics."""
 
     def __init__(self):
-        psutil.cpu_percent(interval=None)
+        # Our own previous CPU sample. psutil.cpu_percent(interval=None) keeps
+        # its previous sample per thread, and every poll runs in a new worker
+        # thread, so it would report its meaningless first value (0.0) forever.
+        self._last_cpu_times = psutil.cpu_times()
         _INSTANCES.add(self)
         self._power_plan_cache: Optional[str] = None
         self._power_plan_cached_at: float = 0.0
@@ -48,7 +51,7 @@ class SystemStats:
         self._disk_cached_at: float = 0.0
 
     def snapshot(self) -> Dict[str, str]:
-        cpu = psutil.cpu_percent(interval=None)
+        cpu = self._cpu_load_percent()
         mem = psutil.virtual_memory()
 
         primary_disk = self._primary_disk_free_gb()
@@ -60,6 +63,20 @@ class SystemStats:
             "disk": primary_disk,
             "power": power_plan,
         }
+
+    def _cpu_load_percent(self) -> float:
+        """CPU load since the previous call, from whichever thread. Never blocks."""
+        before, now = self._last_cpu_times, psutil.cpu_times()
+        self._last_cpu_times = now
+        # Counters can step back slightly; count that as no time passed.
+        spent = {
+            name: max(0.0, getattr(now, name) - getattr(before, name))
+            for name in now._fields
+        }
+        total = sum(spent.values())
+        if total <= 0:
+            return 0.0
+        return 100.0 * (total - spent["idle"]) / total
 
     def _primary_disk_free_gb(self) -> str:
         now = time.monotonic()

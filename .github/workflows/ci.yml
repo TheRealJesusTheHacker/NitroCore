@@ -39,6 +39,15 @@ jobs:
         run: pip install --require-hashes -r NitroCore/requirements.lock.txt
       - name: Byte-compile every module
         run: python -m compileall -q NitroCore
+      - name: Install test dependencies
+        run: pip install --require-hashes -r NitroCore/requirements-dev.lock.txt
+      - name: Layout tests (real window)
+        # The Ubuntu test job has no display and skips these. The runner's
+        # screen starts at 1024x768; setups larger than the screen are skipped.
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          python -m pytest NitroCore/tests/test_scale.py -v -rs
 
   tests:
     name: Tests (pytest, ubuntu)

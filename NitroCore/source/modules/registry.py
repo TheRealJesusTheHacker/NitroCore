@@ -1,7 +1,7 @@
 import json
 import os
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from source.utils.config import Config
 from source.utils.platform import IS_WINDOWS, hidden_subprocess_kwargs, system_tool_path
@@ -93,10 +93,8 @@ class RegistryOptimizer:
         """Persist this run's pre-change snapshots as a timestamped undo file."""
         if not self._undo_entries:
             return None
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        undo_file = os.path.join(self._undo_dir(), f"undo-{stamp}.json")
         payload = {
-            "created": stamp,
+            "created": None,
             "entries": [
                 {
                     "hive": e["hive_name"],
@@ -109,13 +107,26 @@ class RegistryOptimizer:
                 for e in self._undo_entries
             ],
         }
-        try:
-            with open(undo_file, "w", encoding="utf-8") as fh:
-                json.dump(payload, fh, indent=2)
-        except OSError:
-            # Write failed: keep the in-memory snapshots so a later run can
-            # still persist them. Entries are only dropped once safely on disk.
-            return None
+        undo_dir = self._undo_dir()
+        moment = datetime.now()
+        while True:
+            stamp = moment.strftime("%Y%m%d-%H%M%S-%f")
+            undo_file = os.path.join(undo_dir, f"undo-{stamp}.json")
+            payload["created"] = stamp
+            try:
+                # "x" never replaces an existing snapshot. The Windows clock
+                # can return the same time twice in a row, so on a clash take
+                # the next microsecond: the name format stays the same and
+                # still sorts oldest to newest.
+                with open(undo_file, "x", encoding="utf-8") as fh:
+                    json.dump(payload, fh, indent=2)
+                break
+            except FileExistsError:
+                moment += timedelta(microseconds=1)
+            except OSError:
+                # Write failed: keep the in-memory snapshots so a later run can
+                # still persist them. Entries are only dropped once safely on disk.
+                return None
         # The snapshots are durable now — drop the in-memory copies so the
         # next run starts fresh. Without this, repeated runs accumulate stale
         # snapshots and a later "undo" could revert to values from an earlier

@@ -3,12 +3,11 @@ Core Window manager script featuring native Windows high-DPI scaling presets.
 Guarantees fluid window lifecycle handling and stutter-free spatial alignment.
 """
 
-import ctypes
 import os
 import tkinter as tk
 from typing import Callable
 
-from source.gui import theme
+from source.gui import scale, theme
 from source.utils.paths import resource_path
 
 
@@ -21,23 +20,15 @@ class Window:
     def __init__(
         self,
         title: str = "NitroCore System Optimizer",
-        width: int = 950,  # Optimized default canvas layout width
-        height: int = 650,  # Optimized default canvas layout height
-        resizable: bool = False,  # Clamp size to maintain your sleek layout ratios
+        width: int = 950,  # at 100% Windows scaling
+        height: int = 650,  # at 100% Windows scaling
+        resizable: bool = True,
         bg_color: str = theme.BG,  # Deep charcoal app backdrop (see theme.py)
     ):
         """Initialize high-DPI window structures and register hardware interface parameters."""
-        # 1. Active Windows OS high-DPI awareness targeting
-        # Tells Windows not to stretch our pixel grids, keeping typography beautifully sharp
-        try:
-            ctypes.windll.shcore.SetProcessDpiAwareness(2)  # Per-monitor DPI aware mode
-        except Exception:
-            try:
-                ctypes.windll.user32.SetProcessDPIAware()  # Fallback for older Windows systems
-            except Exception:
-                pass  # Non-Windows runtime environment guard
-
+        scale.enable_dpi_awareness()
         self.root = tk.Tk()
+        scale.init(self.root)
         self.root.title(title)
         self.root.config(bg=bg_color)
         self._apply_icon()
@@ -77,15 +68,15 @@ class Window:
         """Computes coordinate matrices silently off-screen to eliminate frame flashing."""
         self.root.update_idletasks()
 
-        # Fetch actual client monitor space metrics
-        screen_width = self.root.winfo_screenwidth()
-        screen_height = self.root.winfo_screenheight()
-
-        # Parse optimal anchor offsets
-        x = (screen_width // 2) - (self.width // 2)
-        y = (screen_height // 2) - (self.height // 2)
-
-        # Enforce structural geometry string layout mappings
+        # Grow with the Windows scale setting, but never past the screen.
+        # What no longer fits is reached by scrolling (see scroll.py).
+        area = scale.work_area(self.root)
+        frame = scale.frame_size()
+        self.width, self.height, x, y = scale.fit(
+            *scale.px((self.width, self.height)), area, frame
+        )
+        min_w, min_h, _, _ = scale.fit(*scale.px((600, 420)), area, frame)
+        self.root.minsize(min(min_w, self.width), min(min_h, self.height))
         self.root.geometry(f"{self.width}x{self.height}+{x}+{y}")
 
         # Restore window tracking states now that alignment variables are safely updated

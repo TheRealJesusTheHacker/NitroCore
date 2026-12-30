@@ -169,7 +169,7 @@ def _import_gui() -> None:
     """Bind the GUI modules as globals (see the note at the top of this file)."""
     global tk, theme, CustomButton, ConfirmDialog, RestoreFailedDialog
     global RestorePointDialog, FontEngine, CustomFrame, CustomLabel
-    global TabbedInterface, Window
+    global ScrollFrame, TabbedInterface, Window, px
     import tkinter as tk
 
     from source.gui import theme
@@ -182,6 +182,8 @@ def _import_gui() -> None:
     from source.gui.fonts import FontEngine
     from source.gui.frame import CustomFrame
     from source.gui.label import CustomLabel
+    from source.gui.scale import px
+    from source.gui.scroll import ScrollFrame
     from source.gui.tabs import TabbedInterface
     from source.gui.window import Window
 
@@ -210,7 +212,7 @@ class NitroCoreApplication:
             bg_color = "#030803"
             fg_color = "#33ff33"
             self.app_window.canvas.configure(bg=bg_color)
-            self.main_panel.canvas.configure(bg=bg_color)
+            self.main_panel.set_background(bg_color)
 
             FontEngine.initialize()
             self._build_pipboy_layout(bg_color, fg_color)
@@ -218,7 +220,7 @@ class NitroCoreApplication:
             bg_color = theme.BG
             fg_color = theme.TEXT
             self.app_window.canvas.configure(bg=bg_color)
-            self.main_panel.canvas.configure(bg=bg_color)
+            self.main_panel.set_background(bg_color)
             FontEngine.initialize()
             self._build_tabbed_layout(bg_color, fg_color)
 
@@ -242,7 +244,7 @@ class NitroCoreApplication:
             self.main_panel.canvas, text=header_text, font=FontEngine.get("log")
         )
         header_lbl.configure(fg=fg_color, bg=bg_color, justify="left")
-        header_lbl.pack(fill="x", pady=(0, 20))
+        header_lbl.pack(fill="x", pady=px((0, 20)))
         # L-9: a way back out — click the header to leave Pip-Boy mode.
         header_lbl.bind("<Button-1>", self._exit_pipboy)
 
@@ -257,7 +259,7 @@ class NitroCoreApplication:
 
         stats_box = CustomFrame(self.main_panel.canvas)
         stats_box.canvas.configure(bg=bg_color)
-        stats_box.pack(fill="both", expand=True, pady=10)
+        stats_box.pack(fill="both", expand=True, pady=px(10))
 
         special_data = [
             (
@@ -303,7 +305,7 @@ class NitroCoreApplication:
                 stats_box.canvas, text=row_text, font=FontEngine.get("body")
             )
             lbl.configure(fg=fg_color, bg=bg_color, anchor="w")
-            lbl.pack(fill="x", pady=4)
+            lbl.pack(fill="x", pady=px(4))
 
         purge_btn = CustomButton(
             parent=self.main_panel.canvas,
@@ -316,10 +318,10 @@ class NitroCoreApplication:
             fg=fg_color,
             activebackground=fg_color,
             activeforeground=bg_color,
-            bd=2,
+            bd=px(2),
             relief="solid",
         )
-        purge_btn.pack(fill="x", ipady=12, pady=(20, 0))
+        purge_btn.pack(fill="x", ipady=px(12), pady=px((20, 0)))
         self._purge_btn = purge_btn
 
     def _exit_pipboy(self, event=None):
@@ -516,8 +518,10 @@ class NitroCoreApplication:
                 else:
                     invalidate_all_power_plan_caches()
                 try:
-                    if self._purge_btn is not None and self._purge_btn.winfo_exists():
-                        self._purge_btn.set_enabled(True)
+                    # CustomButton is not a widget; its canvas is.
+                    button = self._purge_btn
+                    if button is not None and button.canvas.winfo_exists():
+                        button.set_enabled(True)
                 except tk.TclError:
                     pass
 
@@ -557,20 +561,25 @@ class NitroCoreApplication:
 
         LifecycleManager.enforce_single_instance()
 
+        self.build_window()
+        self.app_window.show()
+
+    def build_window(self):
+        """Create the main window and everything in it, without starting the UI loop."""
         self.app_window = Window(
             title=f"NitroCore Windows Optimizer v{__version__}",
             width=980,
             height=780,
-            resizable=False,
         )
         FontEngine.initialize()
 
-        self.main_panel = CustomFrame(self.app_window.canvas, bg_color=theme.BG)
-        self.main_panel.pack(fill="both", expand=True, padx=20, pady=12)
+        self.main_panel = ScrollFrame(
+            self.app_window.canvas, bg_color=theme.BG, padx=20, pady=12
+        )
+        self.main_panel.pack(fill="both", expand=True)
 
         self.draw_dashboard()
         self.app_window.add_close_callback(self._on_shutdown)
-        self.app_window.show()
 
     def _on_shutdown(self):
         if self.tabbed_ui:

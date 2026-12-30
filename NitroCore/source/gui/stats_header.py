@@ -7,6 +7,7 @@ from source.gui import theme
 from source.gui.fonts import FontEngine
 from source.gui.frame import CustomFrame
 from source.gui.label import CustomLabel
+from source.gui.scale import gutter, px
 from source.modules.async_worker import AsyncWorker
 from source.modules.system_stats import SystemStats
 
@@ -46,14 +47,18 @@ class StatsHeader:
         self._stopped = False
 
         container = CustomFrame(parent, bg_color=bg_color)
-        container.pack(fill="x", pady=(0, theme.PAD_MD))
+        container.pack(fill="x", pady=px((0, theme.PAD_MD)))
         self.container = container
 
         inner = tk.Frame(container.canvas, bg=bg_color)
         inner.pack(fill="x")
+        self._cards: list[theme.Card] = []
 
         for key, title, hint in self.STAT_DEFS:
             self._add_stat_card(inner, key, title, hint)
+        self._row = inner
+        self._arrange(len(self._cards))
+        inner.bind("<Configure>", self._on_resized)
 
         self.refresh()
 
@@ -69,7 +74,7 @@ class StatsHeader:
             padx=theme.PAD_LG,
             pady=theme.PAD_MD,
         )
-        card.pack(side="left", fill="x", expand=True, padx=(0, theme.PAD_SM))
+        self._cards.append(card)
 
         title_lbl = CustomLabel(
             parent=card.canvas,
@@ -87,7 +92,7 @@ class StatsHeader:
             bg=self.card_color,
             fg=self.accent_color,
         )
-        value_lbl.pack(anchor="w", pady=(2, 0))
+        value_lbl.pack(anchor="w", pady=px((2, 0)))
         self._value_labels[key] = value_lbl
 
         hint_lbl = CustomLabel(
@@ -98,6 +103,30 @@ class StatsHeader:
             fg=theme.FAINT,
         )
         hint_lbl.pack(anchor="w")
+
+    def _on_resized(self, event: tk.Event) -> None:
+        # Below this width "Ultimate Performance" no longer fits in a quarter.
+        self._arrange(4 if event.width >= px(840) else 2)
+
+    def _arrange(self, columns: int) -> None:
+        if columns == getattr(self, "_columns", None):
+            return
+        self._columns = columns
+        gap = theme.PAD_SM
+        for i, card in enumerate(self._cards):
+            row, column = divmod(i, columns)
+            card.grid(
+                row=row,
+                column=column,
+                sticky="nsew",
+                padx=gutter(column, columns, gap),
+                pady=px((gap if row else 0, 0)),
+            )
+        for column in range(4):
+            used = column < columns
+            self._row.grid_columnconfigure(
+                column, weight=int(used), uniform="cards" if used else ""
+            )
 
     def _render(self, data: dict) -> None:
         for key, lbl in self._value_labels.items():

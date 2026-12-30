@@ -20,6 +20,7 @@ from source.gui.frame import CustomFrame
 from source.gui.label import CustomLabel
 from source.gui.profile_selector import ProfileSelector
 from source.gui.progress_panel import ProgressPanel
+from source.gui.scale import px
 from source.gui.stats_header import StatsHeader
 from source.modules.async_worker import AsyncWorker
 from source.modules.disk_cleanup import DiskCleanup
@@ -115,6 +116,7 @@ class TabbedInterface:
             self.run_all_btn.label.configure(
                 text=f"Run All ({PROFILE_META[profile]['label']})"
             )
+            self._place_run_all()
         for btn in self._tab_buttons.values():
             btn.configure(activebackground=self.accent_color)
         for btn in self._action_buttons:
@@ -137,26 +139,36 @@ class TabbedInterface:
         """Paint the accent brand mark (called again on profile accent swaps)."""
         logo = self._logo
         logo.delete("all")
-        theme.rounded_rect(logo, 2, 2, 38, 38, 10, fill=self.accent_color, outline="")
+        theme.rounded_rect(
+            logo, *px((2, 2, 38, 38, 10)), fill=self.accent_color, outline=""
+        )
         logo.create_text(
-            20, 21, text="N", font=FontEngine.get("display"), fill=theme.ON_PRIMARY
+            *px((20, 21)),
+            text="N",
+            font=FontEngine.get("display"),
+            fill=theme.ON_PRIMARY,
         )
 
     def _build_brand_header(self) -> None:
         header = tk.Frame(self.parent, bg=self.bg_color)
-        header.pack(fill="x", pady=(0, theme.PAD_SM))
+        header.pack(fill="x", pady=px((0, theme.PAD_SM)))
 
         brand = tk.Frame(header, bg=self.bg_color)
         brand.pack(side="left")
 
         self._logo = tk.Canvas(
-            brand, width=40, height=40, bg=self.bg_color, highlightthickness=0, bd=0
+            brand,
+            width=px(40),
+            height=px(40),
+            bg=self.bg_color,
+            highlightthickness=0,
+            bd=0,
         )
         self._logo.pack(side="left")
         self._draw_logo()
 
         title_col = tk.Frame(brand, bg=self.bg_color)
-        title_col.pack(side="left", padx=(theme.PAD_MD, 0))
+        title_col.pack(side="left", padx=px((theme.PAD_MD, 0)))
 
         title_lbl = CustomLabel(
             parent=title_col,
@@ -185,7 +197,7 @@ class TabbedInterface:
         right.pack(side="right")
 
         toggle_text = tk.Frame(right, bg=self.bg_color)
-        toggle_text.pack(side="left", padx=(0, theme.PAD_MD))
+        toggle_text.pack(side="left", padx=px((0, theme.PAD_MD)))
 
         CustomLabel(
             parent=toggle_text,
@@ -222,7 +234,7 @@ class TabbedInterface:
             bg=self.bg_color,
             fg=self.muted_color,
         )
-        subtitle.pack(anchor="w", pady=(0, theme.PAD_MD))
+        subtitle.pack(anchor="w", pady=px((0, theme.PAD_MD)))
 
         self.stats_header = StatsHeader(
             parent=self.parent,
@@ -253,11 +265,14 @@ class TabbedInterface:
         )
 
         tab_bar = tk.Frame(self.parent, bg=self.bg_color)
-        tab_bar.pack(fill="x", pady=(0, theme.PAD_SM))
+        tab_bar.pack(fill="x", pady=px((0, theme.PAD_SM)))
+        tabs = tk.Frame(tab_bar, bg=self.bg_color)
+        tabs.grid(row=0, column=0, sticky="w")
+        tab_bar.grid_columnconfigure(0, weight=1)
 
         for tab_id, tab_label in self.TAB_DEFS:
             btn = CustomButton(
-                parent=tab_bar,
+                parent=tabs,
                 text=tab_label,
                 command=lambda tid=tab_id: self._show_tab(tid),
                 font=FontEngine.get("body"),
@@ -267,7 +282,7 @@ class TabbedInterface:
                 activeforeground=theme.ON_PRIMARY,
                 corner_radius=theme.RADIUS_MD,
             )
-            btn.pack(side="left", padx=(0, theme.PAD_XS))
+            btn.pack(side="left", padx=px((0, theme.PAD_XS)))
             self._tab_buttons[tab_id] = btn
 
         self.run_all_btn = CustomButton(
@@ -282,7 +297,18 @@ class TabbedInterface:
             corner_radius=theme.RADIUS_MD,
             padx=18,
         )
-        self.run_all_btn.pack(side="right")
+
+        def place_run_all(_event=None) -> None:
+            run_all = self.run_all_btn.canvas
+            need = tabs.winfo_reqwidth() + run_all.winfo_reqwidth()
+            if need <= tab_bar.winfo_width():
+                run_all.grid(row=0, column=1, sticky="e", pady=0)
+            else:
+                run_all.grid(row=1, column=0, sticky="ew", pady=px((theme.PAD_SM, 0)))
+
+        tab_bar.bind("<Configure>", place_run_all)
+        self._place_run_all = place_run_all
+        place_run_all()
         self._action_buttons.append(self.run_all_btn)
 
         self.content_area = CustomFrame(
@@ -309,7 +335,10 @@ class TabbedInterface:
     ) -> None:
         title_row = tk.Frame(panel.canvas, bg=self.panel_color)
         title_row.pack(
-            anchor="w", fill="x", padx=theme.PAD_LG, pady=(theme.PAD_LG, theme.PAD_SM)
+            anchor="w",
+            fill="x",
+            padx=px(theme.PAD_LG),
+            pady=px((theme.PAD_LG, theme.PAD_SM)),
         )
 
         title_lbl = CustomLabel(
@@ -329,7 +358,7 @@ class TabbedInterface:
             bg=self.panel_color,
             font=FontEngine.get("small"),
         )
-        risk_badge.pack(side="left", padx=(theme.PAD_MD, 0))
+        risk_badge.pack(side="left", padx=px((theme.PAD_MD, 0)))
 
         desc_lbl = CustomLabel(
             parent=panel.canvas,
@@ -338,8 +367,9 @@ class TabbedInterface:
             bg=self.panel_color,
             fg=self.muted_color,
         )
-        desc_lbl.configure(justify="left", anchor="w", wraplength=880)
-        desc_lbl.pack(anchor="w", padx=theme.PAD_LG, pady=(0, theme.PAD_LG))
+        desc_lbl.configure(justify="left", anchor="w", wraplength=px(880))
+        desc_lbl.wrap_to_width()
+        desc_lbl.pack(fill="x", padx=px(theme.PAD_LG), pady=px((0, theme.PAD_LG)))
 
     def _add_action_button(
         self,
@@ -362,7 +392,7 @@ class TabbedInterface:
             pady=10,
             border_color=theme.BORDER,
         )
-        btn.pack(fill="x", padx=theme.PAD_LG, pady=(0, theme.PAD_SM))
+        btn.pack(fill="x", padx=px(theme.PAD_LG), pady=px((0, theme.PAD_SM)))
         self._action_buttons.append(btn)
         return btn
 
@@ -411,7 +441,7 @@ class TabbedInterface:
             fg=self.fg_color,
         )
         self.disk_usage_lbl.configure(justify="left", anchor="w")
-        self.disk_usage_lbl.pack(anchor="w", padx=16, pady=(0, 16))
+        self.disk_usage_lbl.pack(anchor="w", padx=px(16), pady=px((0, 16)))
 
         self._add_action_button(panel, "Refresh Disk Usage", self._refresh_disk_usage)
         self._add_action_button(
@@ -463,13 +493,16 @@ class TabbedInterface:
         log_frame = tk.Frame(
             panel.canvas,
             bg=theme.BG_SUNKEN,
-            highlightthickness=1,
+            highlightthickness=px(1),
             highlightbackground=theme.BORDER_SOFT,
-            padx=2,
-            pady=2,
+            padx=px(2),
+            pady=px(2),
         )
         log_frame.pack(
-            fill="both", expand=True, padx=theme.PAD_LG, pady=(0, theme.PAD_SM)
+            fill="both",
+            expand=True,
+            padx=px(theme.PAD_LG),
+            pady=px((0, theme.PAD_SM)),
         )
 
         self.log_text = scrolledtext.ScrolledText(
@@ -490,7 +523,7 @@ class TabbedInterface:
         self.log_text.tag_config("info", foreground=theme.INFO)
 
         btn_row = tk.Frame(panel.canvas, bg=self.panel_color)
-        btn_row.pack(fill="x", padx=theme.PAD_LG, pady=(0, theme.PAD_LG))
+        btn_row.pack(fill="x", padx=px(theme.PAD_LG), pady=px((0, theme.PAD_LG)))
 
         clear_btn = CustomButton(
             parent=btn_row,

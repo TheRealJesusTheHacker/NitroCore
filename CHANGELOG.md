@@ -5,6 +5,41 @@ All notable changes to NitroCore are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.8] - 2026-12-30
+
+Fix release: NitroCore is usable on scaled and 4K screens. The optimizer's
+own tweaks are unchanged.
+
+### Fixed
+- **The window is usable at every Windows display scale.** Text grew with
+  the scale setting but the window was locked at 980x780 real pixels, so on
+  a 4K screen at 300% every tab, the preview switch and Run All were cut
+  off with no way to reach them. The window, spacing and dialogs now grow
+  with the scale, the window can be resized and maximized, and it scrolls
+  when the screen is too short for everything.
+- **All four stat cards show.** The first cards took the whole row and
+  squeezed the Disk and Power cards out, even at 100%.
+- **Dialogs keep their buttons and stay on screen.** They size themselves
+  to their text, a very long message no longer pushes the buttons out, and
+  a dialog opened while NitroCore is minimized or near a screen edge still
+  opens fully in view.
+- The progress bar grows with the scale too, and is empty after a failure.
+- **The CPU card shows the real load.** It dropped to 0% after the first
+  refresh and stayed there, however busy the PC was.
+- **The Pip-Boy purge button works again after a run.** It used to stay
+  greyed out once a purge or preview had finished.
+- **Registry undo snapshots no longer replace each other.** Two snapshots
+  saved at almost the same moment could get the same file name, and the
+  first one was lost. Undo files you already have still work.
+
+### Changed
+- On a second monitor with a different scale, Windows now resizes the
+  window to match (slightly soft text) instead of leaving it the wrong size.
+
+### Added
+- Layout tests that build the real window at 100-300% scaling, run by a
+  new step in the Windows CI job.
+
 ## [1.1.7] - 2026-11-25
 
 Fix release: the 1.1.6 Windows packages could not launch. No optimizer

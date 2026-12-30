@@ -28,6 +28,8 @@ import tkinter as tk
 import tkinter.font as tkfont
 from typing import Optional
 
+from source.gui.scale import px
+
 # ---------------------------------------------------------------- palette ---
 BG = "#05070A"  # app backdrop (carbon black)
 BG_SUNKEN = "#070B10"  # sunken areas: log view, progress trough, inputs
@@ -67,6 +69,8 @@ RISK_COLORS = {
 }
 
 # ------------------------------------------------------------ spacing scale ---
+# Sizes at 100% scaling. Cards, badges, switches and buttons scale what they
+# are given; anything handed straight to Tk needs px() around it.
 PAD_XS = 4
 PAD_SM = 8
 PAD_MD = 12
@@ -185,15 +189,20 @@ class Card(tk.Canvas):
             highlightthickness=0,
             bd=0,
             cursor=cursor or "",
+            # A canvas asks for 10 cm by default. Side by side, the first
+            # cards took the whole row and the last ones got nothing.
+            width=1,
         )
         self._card_bg = card_bg
         self._border_color = border_color
-        self._radius = radius
-        self._padx = padx
-        self._pady = pady
+        self._radius = px(radius)
+        self._padx = px(padx)
+        self._pady = px(pady)
 
         self.inner = tk.Frame(self, bg=card_bg)
-        self._win = self.create_window(padx, pady, anchor="nw", window=self.inner)
+        self._win = self.create_window(
+            self._padx, self._pady, anchor="nw", window=self.inner
+        )
         self.bind("<Configure>", self._redraw)
         self.inner.bind("<Configure>", self._fit)
         self._fit()
@@ -223,6 +232,7 @@ class Card(tk.Canvas):
         if w < 4 or h < 4:
             return
         self.delete("card")
+        line = px(1)
         rounded_rect(
             self,
             1,
@@ -234,13 +244,13 @@ class Card(tk.Canvas):
             outline="",
             tags="card",
         )
-        inner_r = max(1, self._radius - 1)
+        inner_r = max(1, self._radius - line)
         rounded_rect(
             self,
-            2,
-            2,
-            w - 2,
-            h - 2,
+            1 + line,
+            1 + line,
+            w - 1 - line,
+            h - 1 - line,
             inner_r,
             fill=self._card_bg,
             outline="",
@@ -273,11 +283,11 @@ class Badge(tk.Canvas):
         # (at 0.16 the High-risk red measured 4.35:1 — pinned by
         # tests/test_theme.py).
         self._pill_bg = pill_bg or tint(fg, CARD, 0.10)
-        self._radius = radius
-        self._padx = padx
-        self._pady = pady
-        height = self._font.metrics("linespace") + pady * 2
-        width = self._font.measure(text) + padx * 2
+        self._radius = px(radius)
+        self._padx = px(padx)
+        self._pady = px(pady)
+        height = self._font.metrics("linespace") + self._pady * 2
+        width = self._font.measure(text) + self._padx * 2
         super().__init__(
             parent,
             width=width,
@@ -318,6 +328,7 @@ class ToggleSwitch(tk.Canvas):
         width: int = 46,
         height: int = 26,
     ):
+        width, height = px(width), px(height)
         super().__init__(
             parent,
             width=width,
@@ -357,7 +368,7 @@ class ToggleSwitch(tk.Canvas):
         rounded_rect(
             self, 1, 1, self._tw - 1, self._th - 1, radius - 1, fill=track, outline=""
         )
-        knob_r = radius - 5
+        knob_r = radius - px(5)
         cy = self._th / 2
         cx = (self._tw - radius - 1) if is_on else (radius + 1)
         self.create_oval(

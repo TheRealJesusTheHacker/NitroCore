@@ -7,6 +7,7 @@ import tkinter as tk
 from typing import Optional
 
 from source.gui import theme
+from source.gui.scale import px
 
 
 class CustomFrame:
@@ -22,7 +23,7 @@ class CustomFrame:
         bg_color: str = theme.CARD,  # panel surface from the theme palette
         borderwidth: int = 0,  # Zeroed out border by default for smooth panels
         relief: str = "flat",  # Flat uniform visual layer design
-        border_color: Optional[str] = None,  # Subtle 1px border when set
+        border_color: Optional[str] = None,  # Subtle thin border when set
     ):
         """Initialize backend canvas layout panel containers."""
         self.bg_color = bg_color
@@ -33,7 +34,7 @@ class CustomFrame:
             bg=self.bg_color,
             borderwidth=borderwidth,
             relief=relief,
-            highlightthickness=1 if border_color else 0,
+            highlightthickness=px(1) if border_color else 0,
             highlightbackground=border_color or bg_color,
         )
 
