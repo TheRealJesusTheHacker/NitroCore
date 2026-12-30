@@ -14,8 +14,11 @@ All notable changes to NitroCore are documented here. The format is based on
   when the screen is too short for everything.
 - **All four stat cards show.** The first cards took the whole row and
   squeezed the Disk and Power cards out, even at 100%.
-- Dialogs size themselves to their text, so long messages no longer push
-  the buttons out of view.
+- **Dialogs keep their buttons and stay on screen.** They size themselves
+  to their text, a very long message no longer pushes the buttons out, and
+  a dialog opened while NitroCore is minimized or near a screen edge still
+  opens fully in view.
+- The progress bar grows with the scale too, and is empty after a failure.
 
 ### Changed
 - On a second monitor with a different scale, Windows now resizes the

@@ -49,17 +49,50 @@ def px(value):
     return round(value * _factor)
 
 
-def work_area(root: tk.Misc) -> Area:
-    """The primary screen without the taskbar."""
+def gutter(column: int, columns: int, gap: int) -> Tuple[int, int]:
+    """padx that puts gap between equal columns and keeps them equal.
+
+    Padding only one side would make the first or last column wider.
+    """
+    return px((gap * column / columns, gap * (columns - 1 - column) / columns))
+
+
+def frame_size() -> Tuple[int, int]:
+    """What the title bar and borders add to a window's width and height."""
+    try:
+        metric = ctypes.windll.user32.GetSystemMetrics
+        border = metric(92)  # padding; 32, 33 = resize border; 4 = title bar
+        return 2 * (metric(32) + border), 2 * (metric(33) + border) + metric(4)
+    except (AttributeError, OSError):
+        return px((16, 40))  # not Windows
+
+
+def work_area(window: tk.Misc) -> Area:
+    """The screen the window is on, without the taskbar.
+
+    For a minimized window that is the screen it will come back to.
+    """
     try:
         from ctypes import wintypes
 
-        rect = wintypes.RECT()
-        if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(rect), 0):
-            return rect.left, rect.top, rect.right, rect.bottom
+        class MonitorInfo(ctypes.Structure):
+            _fields_ = [
+                ("size", wintypes.DWORD),
+                ("monitor", wintypes.RECT),
+                ("work", wintypes.RECT),
+                ("flags", wintypes.DWORD),
+            ]
+
+        user32 = ctypes.windll.user32
+        user32.MonitorFromWindow.restype = ctypes.c_void_p
+        info = MonitorInfo(size=ctypes.sizeof(MonitorInfo))
+        monitor = user32.MonitorFromWindow(ctypes.c_void_p(window.winfo_id()), 2)
+        if user32.GetMonitorInfoW(ctypes.c_void_p(monitor), ctypes.byref(info)):
+            work = info.work
+            return work.left, work.top, work.right, work.bottom
     except (AttributeError, ImportError, OSError, ValueError):
         pass  # not Windows
-    return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight()
+    return 0, 0, window.winfo_screenwidth(), window.winfo_screenheight()
 
 
 def fit(
@@ -67,7 +100,7 @@ def fit(
 ) -> Tuple[int, int, int, int]:
     """Shrink a window to fit the area and centre it: (width, height, x, y).
 
-    frame is what the title bar and borders add around the window.
+    frame is what the title bar and borders add (see frame_size).
     """
     left, top, right, bottom = area
     room_w, room_h = right - left - frame[0], bottom - top - frame[1]

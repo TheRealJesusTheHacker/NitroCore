@@ -116,6 +116,7 @@ class TabbedInterface:
             self.run_all_btn.label.configure(
                 text=f"Run All ({PROFILE_META[profile]['label']})"
             )
+            self._place_run_all()
         for btn in self._tab_buttons.values():
             btn.configure(activebackground=self.accent_color)
         for btn in self._action_buttons:
@@ -265,10 +266,13 @@ class TabbedInterface:
 
         tab_bar = tk.Frame(self.parent, bg=self.bg_color)
         tab_bar.pack(fill="x", pady=px((0, theme.PAD_SM)))
+        tabs = tk.Frame(tab_bar, bg=self.bg_color)
+        tabs.grid(row=0, column=0, sticky="w")
+        tab_bar.grid_columnconfigure(0, weight=1)
 
         for tab_id, tab_label in self.TAB_DEFS:
             btn = CustomButton(
-                parent=tab_bar,
+                parent=tabs,
                 text=tab_label,
                 command=lambda tid=tab_id: self._show_tab(tid),
                 font=FontEngine.get("body"),
@@ -293,7 +297,18 @@ class TabbedInterface:
             corner_radius=theme.RADIUS_MD,
             padx=18,
         )
-        self.run_all_btn.pack(side="right")
+
+        def place_run_all(_event=None) -> None:
+            run_all = self.run_all_btn.canvas
+            need = tabs.winfo_reqwidth() + run_all.winfo_reqwidth()
+            if need <= tab_bar.winfo_width():
+                run_all.grid(row=0, column=1, sticky="e", pady=0)
+            else:
+                run_all.grid(row=1, column=0, sticky="ew", pady=px((theme.PAD_SM, 0)))
+
+        tab_bar.bind("<Configure>", place_run_all)
+        self._place_run_all = place_run_all
+        place_run_all()
         self._action_buttons.append(self.run_all_btn)
 
         self.content_area = CustomFrame(

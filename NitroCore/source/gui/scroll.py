@@ -35,15 +35,16 @@ class ScrollFrame:
         style.theme_use("clam")
         style.configure(
             "Nitro.Vertical.TScrollbar",
-            background=theme.BORDER,
+            background=theme.DISABLED_FG,
             troughcolor=theme.BG_SUNKEN,
             bordercolor=theme.BG_SUNKEN,
-            darkcolor=theme.BORDER,
-            lightcolor=theme.BORDER,
-            arrowcolor=theme.MUTED,
+            darkcolor=theme.DISABLED_FG,
+            lightcolor=theme.DISABLED_FG,
+            arrowcolor=theme.BG,
             arrowsize=bar_width,
+            gripcount=0,
         )
-        style.map("Nitro.Vertical.TScrollbar", background=[("active", theme.FAINT)])
+        style.map("Nitro.Vertical.TScrollbar", background=[("active", theme.MUTED)])
         self._bar = ttk.Scrollbar(
             self.widget,
             orient="vertical",
@@ -59,6 +60,7 @@ class ScrollFrame:
         self._inner = tk.Frame(self._holder, bg=bg_color, padx=px(padx), pady=px(pady))
         self._inner.grid(row=0, column=0, sticky="nsew")
 
+        self._wheel = 0
         self._view.bind("<Configure>", self._on_view_resized)
         self._holder.bind("<Configure>", self._on_content_resized)
         self.widget.winfo_toplevel().bind("<MouseWheel>", self._on_wheel, add="+")
@@ -95,6 +97,15 @@ class ScrollFrame:
             self._view.yview_moveto(0)
 
     def _on_wheel(self, event: tk.Event) -> None:
-        # The log box scrolls itself.
-        if self.scrolls and not isinstance(event.widget, tk.Text):
-            self._view.yview_scroll(round(-event.delta / 40), "units")
+        over = event.widget
+        # Scrollbars, and a log with more lines than it shows, scroll themselves.
+        if isinstance(over, tk.Scrollbar) or (
+            isinstance(over, tk.Text) and over.yview() != (0.0, 1.0)
+        ):
+            return
+        if self.scrolls:
+            # Touchpads send many small steps: save them up until they count.
+            self._wheel += event.delta
+            steps = int(self._wheel / 40)
+            self._wheel -= steps * 40
+            self._view.yview_scroll(-steps, "units")

@@ -71,11 +71,11 @@ class Window:
         # Grow with the Windows scale setting, but never past the screen.
         # What no longer fits is reached by scrolling (see scroll.py).
         area = scale.work_area(self.root)
-        frame = scale.px((16, 40))
+        frame = scale.frame_size()
         self.width, self.height, x, y = scale.fit(
             *scale.px((self.width, self.height)), area, frame
         )
-        min_w, min_h, _, _ = scale.fit(*scale.px((900, 420)), area, frame)
+        min_w, min_h, _, _ = scale.fit(*scale.px((600, 420)), area, frame)
         self.root.minsize(min(min_w, self.width), min(min_h, self.height))
         self.root.geometry(f"{self.width}x{self.height}+{x}+{y}")
 

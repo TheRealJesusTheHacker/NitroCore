@@ -59,7 +59,7 @@ class ProgressPanel:
             darkcolor=accent_color,
             lightcolor=accent_color,
             bordercolor=theme.BG_SUNKEN,
-            thickness=px(10),
+            arrowsize=px(12),  # clam's name for the bar height
         )
 
         self.bar = ttk.Progressbar(
@@ -152,6 +152,7 @@ class ProgressPanel:
 
     def fail(self, message: str) -> None:
         self.bar.stop()
+        self.bar.configure(mode="determinate", value=0)
         self._show_bar(True)
         self.status_lbl.configure(text=message, fg=theme.ERROR)
         self.summary_lbl.configure(text="")

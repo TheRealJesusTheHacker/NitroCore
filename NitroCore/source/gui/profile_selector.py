@@ -6,7 +6,7 @@ from typing import Callable
 from source.gui import theme
 from source.gui.fonts import FontEngine
 from source.gui.label import CustomLabel
-from source.gui.scale import px
+from source.gui.scale import gutter, px
 from source.utils.config import Config
 from source.utils.profiles import CYBERSECURITY, GAMING, PROFILE_META
 
@@ -66,12 +66,14 @@ class ProfileSelector:
             pady=theme.PAD_MD,
             cursor="hand2",
         )
-        card.pack(
-            side="left",
-            fill="x",
-            expand=True,
-            padx=px((0, theme.PAD_SM if profile_id == GAMING else 0)),
+        column = len(self._cards)
+        card.grid(
+            row=0,
+            column=column,
+            sticky="nsew",
+            padx=gutter(column, 2, theme.PAD_SM),
         )
+        parent.grid_columnconfigure(column, weight=1, uniform="cards")
         self._cards[profile_id] = card
 
         top_row = tk.Frame(card.canvas, bg=self.card_color)

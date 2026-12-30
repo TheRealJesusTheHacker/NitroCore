@@ -15,21 +15,26 @@ from pathlib import Path
 
 import main
 import pytest
-from source.gui import dialogs, scale
+from source.gui import dialogs, scale, theme
 from source.gui.fonts import FontEngine
 from source.utils.config import Config
 
 GUI = Path(__file__).resolve().parent.parent / "source" / "gui"
 
 # (scale %, usable screen): common setups, plus 4K at 300% from the report.
+# The first one fits GitHub's Windows runners.
 SETUPS = [
+    (100, (1024, 720)),
     (100, (1920, 1040)),
     (100, (1366, 728)),
     (125, (1920, 1032)),
     (150, (1920, 1020)),
     (150, (2560, 1380)),
     (200, (1920, 1120)),
+    (150, (1080, 1840)),  # portrait
+    (200, (1366, 700)),
     (200, (3840, 2064)),
+    (250, (1920, 980)),
     (300, (3840, 2016)),
 ]
 
@@ -111,7 +116,7 @@ def open_app(monkeypatch, real_screen):
                 except tk.TclError as error:
                     # Tcl on Windows sometimes cannot read its own startup
                     # files when one process opens many windows in a row.
-                    startup = "init.tcl" in str(error) or "tcl_find" in str(error)
+                    startup = "usable" in str(error) or "tcl_find" in str(error)
                     if attempt == 4 or not startup:
                         raise
             self.tk.call("tk", "scaling", percent / 100 * 96 / 72)
@@ -144,9 +149,22 @@ def _widgets(widget):
             yield from _widgets(child)
 
 
+def _packed(widget):
+    """Everything placed in a visible parent, whether or not it got any room."""
+    # Through tk.Misc: ScrolledText answers with its outer frame's children.
+    for child in [*tk.Misc.pack_slaves(widget), *tk.Misc.grid_slaves(widget)]:
+        yield child
+        if child.winfo_ismapped():
+            yield from _packed(child)
+
+
 def _squeezed(top, right):
-    """Labels and buttons that got less room than their text needs."""
-    out = []
+    """Labels and buttons that got less room than their text needs, or none."""
+    out = [
+        f"{w} got no room"
+        for w in _packed(top)
+        if not w.winfo_ismapped() or w.winfo_height() <= 1
+    ]
     for w in _widgets(top):
         text = w.cget("text") if isinstance(w, tk.Label) else ""
         if not text and not isinstance(w, tk.Canvas):
@@ -186,45 +204,123 @@ def test_everything_fits_or_scrolls(open_app, percent, screen):
 
 
 def test_window_can_be_resized_and_still_fits(open_app):
-    app = open_app(100, (1366, 728))
+    app = open_app(100, (1024, 720))
     root = app.app_window.canvas
     assert root.resizable() == (True, True)
-    root.geometry("{}x{}".format(*root.minsize()))
-    root.update()
-    content = app.main_panel.canvas
-    assert app.main_panel.scrolls
-    assert not _squeezed(content, content.winfo_rootx() + content.winfo_width())
+    app.tabbed_ui._on_profile_changed("cybersecurity")  # the longest Run All
+    for label in app.tabbed_ui.stats_header._value_labels.values():
+        label.configure(text="Ultimate Performance")
+    low, high = root.minsize()[0], root.winfo_width()
+    for width in [*range(high, low, -20), low, high]:
+        root.geometry(f"{width}x{root.minsize()[1]}")
+        root.update()
+        content = app.main_panel.canvas
+        right = content.winfo_rootx() + content.winfo_width()
+        assert not _squeezed(content, right), width
 
 
 def test_all_four_stat_cards_share_the_row(open_app):
-    app = open_app(100, (1366, 728))
-    labels = app.tabbed_ui.stats_header._value_labels.values()
-    widths = [lbl.label.master.master.winfo_width() for lbl in labels]
+    app = open_app(100, (1024, 720))
+    cards = app.tabbed_ui.stats_header._cards
+    widths = [card.winfo_width() for card in cards]
     assert len(widths) == 4 and max(widths) - min(widths) <= 1
+    assert len({card.winfo_rooty() for card in cards}) == 1
 
 
-@pytest.mark.parametrize("percent, screen", SETUPS)
-def test_dialogs_show_all_their_text_and_buttons(open_app, percent, screen):
-    app = open_app(percent, screen)
-    root = app.app_window.canvas
-    problems = []
+def test_wheel_scrolls_the_page_and_adds_up_small_touchpad_steps(open_app):
+    app = open_app(100, (1024, 720))
+    app.app_window.canvas.geometry("900x420")
+    app.app_window.canvas.update()
+    view = app.main_panel._view
+    target = app.tabbed_ui.run_all_btn.canvas
+    target.event_generate("<MouseWheel>", delta=-120)
+    after_notch = view.yview()[0]
+    assert after_notch > 0
+    for _ in range(6):
+        target.event_generate("<MouseWheel>", delta=20)
+    assert view.yview()[0] == 0
 
-    def check():
-        top = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
-        top.update()
-        right = top.winfo_rootx() + top.winfo_width()
-        problems.extend(_squeezed(top, right))
-        if top.winfo_height() > screen[1] or top.winfo_width() > screen[0]:
-            problems.append("bigger than the screen")
-        top.grab_release()
-        top.destroy()
 
-    for show in (
+def test_pipboy_mode_opens_and_closes(open_app):
+    app = open_app(100, (1024, 720))
+    Config.PI_BOY_MODE = True
+    app.draw_dashboard()
+    app.app_window.canvas.update()
+    content = app.main_panel.canvas
+    assert content.cget("bg") == "#030803"
+    assert not _squeezed(content, content.winfo_rootx() + content.winfo_width())
+    app._exit_pipboy()
+    app.app_window.canvas.update()
+    assert app.main_panel.canvas.cget("bg") == theme.BG
+
+
+def _inspect_dialogs(root, check):
+    """Open each dialog, run check(dialog) on it, close it."""
+    errors = []
+    log = "New-Something : Access is denied. At line:1 char:1 " * 40
+    calls = [
         lambda: dialogs.RestorePointDialog.ask(root),
         lambda: dialogs.ConfirmDialog.ask(root, message="Move these files? " * 12),
         lambda: dialogs.RestoreFailedDialog.ask(root, "System Restore is off. " * 6),
+        lambda: dialogs.RestoreFailedDialog.ask(root, log),
         lambda: dialogs.PreviewReportDialog.show(root, ["Would change this"] * 60),
-    ):
-        root.after(50, check)
-        show()
-    assert not problems
+    ]
+    for call in calls:
+
+        def inspect():
+            top = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
+            try:
+                top.update()
+                check(top)
+            except AssertionError as error:
+                errors.append(str(error))
+            finally:
+                top.grab_release()
+                top.destroy()
+
+        root.after(50, inspect)
+        call()
+    assert not errors
+
+
+@pytest.mark.parametrize("percent, screen", SETUPS)
+def test_dialogs_show_their_buttons_and_stay_on_screen(open_app, percent, screen):
+    app = open_app(percent, screen)
+    root = app.app_window.canvas
+
+    def check(top):
+        assert top.grab_current() is top, "not modal"
+        right = top.winfo_rootx() + top.winfo_width()
+        cut = [
+            item
+            for item in _squeezed(top, right)
+            # A very long message may be cut; its buttons may not.
+            if "Access is denied" not in item
+        ]
+        assert not cut, cut
+        assert 0 <= top.winfo_x() and right <= screen[0] + 1
+        assert 0 <= top.winfo_y()
+        assert top.winfo_rooty() + top.winfo_height() <= screen[1] + 1
+
+    _inspect_dialogs(root, check)
+    # Hanging over the bottom right corner of the screen.
+    root.geometry(f"+{screen[0] - 200}+{screen[1] - 200}")
+    root.update()
+    _inspect_dialogs(root, check)
+
+
+def test_dialog_from_a_minimized_window_lands_on_screen(open_app):
+    screen = (1024, 720)
+    app = open_app(100, screen)
+    root = app.app_window.canvas
+
+    def check(top):
+        root.deiconify()
+        root.update()
+        assert 0 <= top.winfo_rootx() < screen[0], top.geometry()
+        assert 0 <= top.winfo_rooty() < screen[1], top.geometry()
+
+    root.iconify()
+    root.update()
+    assert root.state() == "iconic"
+    _inspect_dialogs(root, check)

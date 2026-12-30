@@ -7,28 +7,33 @@ from typing import List, Literal, Optional
 from source.gui import theme
 from source.gui.button import CustomButton
 from source.gui.fonts import FontEngine
-from source.gui.scale import fit, px, work_area
+from source.gui.scale import fit, frame_size, px, work_area
 
 DialogResult = Literal["create", "skip", "cancel"]
 RestoreFailedResult = Literal["retry", "continue", "abort"]
 
 
 def _open(top: tk.Toplevel, parent: tk.Tk, width: int = 0, height: int = 0) -> None:
-    """Size a finished dialog to its content, centre it over the parent, show it.
+    """Size a finished dialog to its content, show it over the parent, and wait.
 
     width and height (100% scale) are used instead of the content's own size
-    when given. Either way it never opens bigger than the screen.
+    when given. It always opens fully on the parent's screen, even when the
+    parent is minimized or hangs over the edge.
     """
     top.update_idletasks()
-    w, h, _, _ = fit(
+    area, frame = work_area(parent), frame_size()
+    w, h, x, y = fit(
         px(width) or top.winfo_reqwidth(),
         px(height) or top.winfo_reqheight(),
-        work_area(parent),
-        frame=px((16, 40)),
+        area,
+        frame,
     )
-    x = parent.winfo_rootx() + (parent.winfo_width() - w) // 2
-    y = parent.winfo_rooty() + (parent.winfo_height() - h) // 2
-    top.geometry(f"{w}x{h}+{x}+{max(y, parent.winfo_y())}")
+    if parent.state() != "iconic":
+        x = parent.winfo_x() + (parent.winfo_width() - w) // 2
+        y = parent.winfo_y() + (parent.winfo_height() - h) // 2
+        x = max(area[0], min(x, area[2] - w - frame[0]))
+        y = max(area[1], min(y, area[3] - h - frame[1]))
+    top.geometry(f"{w}x{h}+{x}+{y}")
     top.deiconify()
     top.grab_set()
     parent.wait_window(top)
@@ -86,6 +91,11 @@ class RestorePointDialog:
             fg=fg,
         ).pack(side="left", padx=px((12, 0)))
 
+        # Before the message: if the text is too long for the screen, it is
+        # the text that gets cut, not the buttons.
+        btn_row = tk.Frame(self.top, bg=bg)
+        btn_row.pack(side="bottom", fill="x", padx=px(20), pady=px((0, 18)))
+
         tk.Label(
             self.top,
             text=message,
@@ -94,10 +104,8 @@ class RestorePointDialog:
             fg=muted,
             wraplength=px(410),
             justify="left",
+            anchor="nw",
         ).pack(anchor="w", padx=px(20), pady=px((0, 18)))
-
-        btn_row = tk.Frame(self.top, bg=bg)
-        btn_row.pack(fill="x", padx=px(20), pady=px((0, 18)))
 
         for text, result, is_primary in [
             ("Create & Continue", "create", True),
@@ -182,6 +190,11 @@ class ConfirmDialog:
             fg=fg,
         ).pack(side="left", padx=px((12, 0)))
 
+        # Before the message: if the text is too long for the screen, it is
+        # the text that gets cut, not the buttons.
+        btn_row = tk.Frame(self.top, bg=bg)
+        btn_row.pack(side="bottom", fill="x", padx=px(20), pady=px((0, 18)))
+
         tk.Label(
             self.top,
             text=message,
@@ -190,10 +203,8 @@ class ConfirmDialog:
             fg=muted,
             wraplength=px(410),
             justify="left",
+            anchor="nw",
         ).pack(anchor="w", padx=px(20), pady=px((0, 18)))
-
-        btn_row = tk.Frame(self.top, bg=bg)
-        btn_row.pack(fill="x", padx=px(20), pady=px((0, 18)))
 
         confirm_btn = CustomButton(
             btn_row,
@@ -291,6 +302,11 @@ class RestoreFailedDialog:
             fg=fg,
         ).pack(side="left", padx=px((12, 0)))
 
+        # Before the message: if the text is too long for the screen, it is
+        # the text that gets cut, not the buttons.
+        btn_row = tk.Frame(self.top, bg=bg)
+        btn_row.pack(side="bottom", fill="x", padx=px(20), pady=px((0, 18)))
+
         tk.Label(
             self.top,
             text=(
@@ -304,10 +320,8 @@ class RestoreFailedDialog:
             fg=muted,
             wraplength=px(430),
             justify="left",
+            anchor="nw",
         ).pack(anchor="w", padx=px(20), pady=px((0, 18)))
-
-        btn_row = tk.Frame(self.top, bg=bg)
-        btn_row.pack(fill="x", padx=px(20), pady=px((0, 18)))
 
         for text, result, is_primary in [
             ("Try Again", "retry", True),
