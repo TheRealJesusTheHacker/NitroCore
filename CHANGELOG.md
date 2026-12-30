@@ -5,6 +5,15 @@ All notable changes to NitroCore are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- **The CPU card shows the real load.** It dropped to 0% after the first
+  refresh and stayed there, however busy the PC was.
+- **The Pip-Boy purge button works again after a run.** It used to stay
+  greyed out once a purge or preview had finished.
+- **Registry undo snapshots no longer replace each other.** Two snapshots
+  saved at almost the same moment could get the same file name, and the
+  first one was lost. Undo files you already have still work.
+
 ## [1.1.7] - 2026-11-25
 
 Fix release: the 1.1.6 Windows packages could not launch. No optimizer
