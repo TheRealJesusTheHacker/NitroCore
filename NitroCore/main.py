@@ -518,8 +518,10 @@ class NitroCoreApplication:
                 else:
                     invalidate_all_power_plan_caches()
                 try:
-                    if self._purge_btn is not None and self._purge_btn.winfo_exists():
-                        self._purge_btn.set_enabled(True)
+                    # CustomButton is not a widget; its canvas is.
+                    button = self._purge_btn
+                    if button is not None and button.canvas.winfo_exists():
+                        button.set_enabled(True)
                 except tk.TclError:
                     pass
 

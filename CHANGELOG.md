@@ -19,6 +19,13 @@ All notable changes to NitroCore are documented here. The format is based on
   a dialog opened while NitroCore is minimized or near a screen edge still
   opens fully in view.
 - The progress bar grows with the scale too, and is empty after a failure.
+- **The CPU card shows the real load.** It dropped to 0% after the first
+  refresh and stayed there, however busy the PC was.
+- **The Pip-Boy purge button works again after a run.** It used to stay
+  greyed out once a purge or preview had finished.
+- **Registry undo snapshots no longer replace each other.** Two snapshots
+  saved at almost the same moment could get the same file name, and the
+  first one was lost. Undo files you already have still work.
 
 ### Changed
 - On a second monitor with a different scale, Windows now resizes the
