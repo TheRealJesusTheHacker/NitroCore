@@ -86,7 +86,9 @@ def work_area(window: tk.Misc) -> Area:
         user32 = ctypes.windll.user32
         user32.MonitorFromWindow.restype = ctypes.c_void_p
         info = MonitorInfo(size=ctypes.sizeof(MonitorInfo))
-        monitor = user32.MonitorFromWindow(ctypes.c_void_p(window.winfo_id()), 2)
+        # The outer frame: Tk's inner window is on no screen while minimized.
+        frame = int(window.winfo_toplevel().wm_frame(), 16)
+        monitor = user32.MonitorFromWindow(ctypes.c_void_p(frame), 2)
         if user32.GetMonitorInfoW(ctypes.c_void_p(monitor), ctypes.byref(info)):
             work = info.work
             return work.left, work.top, work.right, work.bottom

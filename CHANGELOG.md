@@ -5,6 +5,11 @@ All notable changes to NitroCore are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.8] - 2026-12-30
+
+Fix release: NitroCore is usable on scaled and 4K screens. The optimizer's
+own tweaks are unchanged.
+
 ### Fixed
 - **The window is usable at every Windows display scale.** Text grew with
   the scale setting but the window was locked at 980x780 real pixels, so on
