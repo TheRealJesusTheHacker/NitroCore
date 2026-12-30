@@ -6,6 +6,7 @@ from typing import Callable
 from source.gui import theme
 from source.gui.fonts import FontEngine
 from source.gui.label import CustomLabel
+from source.gui.scale import px
 from source.utils.config import Config
 from source.utils.profiles import CYBERSECURITY, GAMING, PROFILE_META
 
@@ -41,10 +42,10 @@ class ProfileSelector:
             bg=bg_color,
             fg=fg_color,
         )
-        header.pack(anchor="w", pady=(0, theme.PAD_SM))
+        header.pack(anchor="w", pady=px((0, theme.PAD_SM)))
 
         row = tk.Frame(parent, bg=bg_color)
-        row.pack(fill="x", pady=(0, theme.PAD_MD))
+        row.pack(fill="x", pady=px((0, theme.PAD_MD)))
 
         for profile_id in (GAMING, CYBERSECURITY):
             self._build_card(row, profile_id)
@@ -69,7 +70,7 @@ class ProfileSelector:
             side="left",
             fill="x",
             expand=True,
-            padx=(0, theme.PAD_SM if profile_id == GAMING else 0),
+            padx=px((0, theme.PAD_SM if profile_id == GAMING else 0)),
         )
         self._cards[profile_id] = card
 
@@ -88,7 +89,12 @@ class ProfileSelector:
 
         self._dot = getattr(self, "_dot", {})
         dot = tk.Canvas(
-            top_row, width=18, height=18, bg=self.card_color, highlightthickness=0, bd=0
+            top_row,
+            width=px(18),
+            height=px(18),
+            bg=self.card_color,
+            highlightthickness=0,
+            bd=0,
         )
         dot.pack(side="right")
         self._dot[profile_id] = (dot, accent)
@@ -100,7 +106,7 @@ class ProfileSelector:
             bg=self.card_color,
             fg=self.fg_color,
         )
-        tagline.pack(anchor="w", pady=(2, 0))
+        tagline.pack(anchor="w", pady=px((2, 0)))
 
         desc = CustomLabel(
             parent=card.canvas,
@@ -109,8 +115,9 @@ class ProfileSelector:
             bg=self.card_color,
             fg=self.muted_color,
         )
-        desc.configure(anchor="w", justify="left", wraplength=420)
-        desc.pack(anchor="w", pady=(4, 0))
+        desc.configure(anchor="w", justify="left", wraplength=px(420))
+        desc.wrap_to_width()
+        desc.pack(fill="x", pady=px((4, 0)))
         self._card_labels[profile_id] = [title, tagline, desc]
 
         def select(_event=None, pid=profile_id):
@@ -155,10 +162,12 @@ class ProfileSelector:
         dot.configure(bg=fill)
         dot.delete("all")
         if selected:
-            dot.create_oval(2, 2, 16, 16, fill=accent, outline="")
-            dot.create_oval(6, 6, 12, 12, fill=theme.ON_PRIMARY, outline="")
+            dot.create_oval(*px((2, 2, 16, 16)), fill=accent, outline="")
+            dot.create_oval(*px((6, 6, 12, 12)), fill=theme.ON_PRIMARY, outline="")
         else:
-            dot.create_oval(2, 2, 16, 16, fill="", outline=theme.BORDER, width=2)
+            dot.create_oval(
+                *px((2, 2, 16, 16)), fill="", outline=theme.BORDER, width=px(2)
+            )
 
     def _highlight(self, profile_id: str) -> None:
         for pid, card in self._cards.items():

@@ -7,20 +7,46 @@ from typing import List, Literal, Optional
 from source.gui import theme
 from source.gui.button import CustomButton
 from source.gui.fonts import FontEngine
+from source.gui.scale import fit, px, work_area
 
 DialogResult = Literal["create", "skip", "cancel"]
 RestoreFailedResult = Literal["retry", "continue", "abort"]
 
 
+def _open(top: tk.Toplevel, parent: tk.Tk, width: int = 0, height: int = 0) -> None:
+    """Size a finished dialog to its content, centre it over the parent, show it.
+
+    width and height (100% scale) are used instead of the content's own size
+    when given. Either way it never opens bigger than the screen.
+    """
+    top.update_idletasks()
+    w, h, _, _ = fit(
+        px(width) or top.winfo_reqwidth(),
+        px(height) or top.winfo_reqheight(),
+        work_area(parent),
+        frame=px((16, 40)),
+    )
+    x = parent.winfo_rootx() + (parent.winfo_width() - w) // 2
+    y = parent.winfo_rooty() + (parent.winfo_height() - h) // 2
+    top.geometry(f"{w}x{h}+{x}+{max(y, parent.winfo_y())}")
+    top.deiconify()
+    top.grab_set()
+    parent.wait_window(top)
+
+
 def _icon_badge(parent: tk.Widget, bg: str, glyph: str, color: str) -> tk.Canvas:
     """A small circular badge with a glyph — friendlier than a bare title."""
-    canvas = tk.Canvas(parent, width=40, height=40, bg=bg, highlightthickness=0, bd=0)
-    canvas.create_oval(2, 2, 38, 38, fill=color, outline="")
+    canvas = tk.Canvas(
+        parent, width=px(40), height=px(40), bg=bg, highlightthickness=0, bd=0
+    )
+    canvas.create_oval(*px((2, 2, 38, 38)), fill=color, outline="")
     # Glyph color follows the fill: white only on the danger red (the
     # fleet pair, 6.02:1); dark on the bright accent/warning/success
     # fills, where white would wash out.
     glyph_fg = theme.ON_DANGER if color == theme.DANGER else theme.ON_PRIMARY
-    canvas.create_text(20, 21, text=glyph, font=FontEngine.get("header"), fill=glyph_fg)
+    canvas.create_text(
+        *px((20, 21)), text=glyph, font=FontEngine.get("header"), fill=glyph_fg
+    )
     return canvas
 
 
@@ -45,16 +71,10 @@ class RestorePointDialog:
         self.top.configure(bg=bg)
         self.top.resizable(False, False)
         self.top.transient(parent)
-        self.top.grab_set()
-
-        parent.update_idletasks()
-        w, h = 460, 230
-        px = parent.winfo_x() + (parent.winfo_width() - w) // 2
-        py = parent.winfo_y() + (parent.winfo_height() - h) // 2
-        self.top.geometry(f"{w}x{h}+{px}+{py}")
+        self.top.withdraw()
 
         title_row = tk.Frame(self.top, bg=bg)
-        title_row.pack(fill="x", padx=20, pady=(18, 6))
+        title_row.pack(fill="x", padx=px(20), pady=px((18, 6)))
 
         _icon_badge(title_row, bg, "!", accent).pack(side="left")
 
@@ -64,7 +84,7 @@ class RestorePointDialog:
             font=FontEngine.get("header"),
             bg=bg,
             fg=fg,
-        ).pack(side="left", padx=(12, 0))
+        ).pack(side="left", padx=px((12, 0)))
 
         tk.Label(
             self.top,
@@ -72,12 +92,12 @@ class RestorePointDialog:
             font=FontEngine.get("body"),
             bg=bg,
             fg=muted,
-            wraplength=410,
+            wraplength=px(410),
             justify="left",
-        ).pack(anchor="w", padx=20, pady=(0, 18))
+        ).pack(anchor="w", padx=px(20), pady=px((0, 18)))
 
         btn_row = tk.Frame(self.top, bg=bg)
-        btn_row.pack(fill="x", padx=20, pady=(0, 18))
+        btn_row.pack(fill="x", padx=px(20), pady=px((0, 18)))
 
         for text, result, is_primary in [
             ("Create & Continue", "create", True),
@@ -96,10 +116,10 @@ class RestorePointDialog:
                 corner_radius=theme.RADIUS_MD,
                 border_color=None if is_primary else theme.BORDER,
             )
-            btn.pack(side="left", padx=(0, 8))
+            btn.pack(side="left", padx=px((0, 8)))
 
         self.top.protocol("WM_DELETE_WINDOW", lambda: self._close("cancel"))
-        parent.wait_window(self.top)
+        _open(self.top, parent)
 
     def _close(self, result: DialogResult) -> None:
         self.result = result
@@ -147,16 +167,10 @@ class ConfirmDialog:
         self.top.configure(bg=bg)
         self.top.resizable(False, False)
         self.top.transient(parent)
-        self.top.grab_set()
-
-        parent.update_idletasks()
-        w, h = 460, 250
-        px = parent.winfo_x() + (parent.winfo_width() - w) // 2
-        py = parent.winfo_y() + (parent.winfo_height() - h) // 2
-        self.top.geometry(f"{w}x{h}+{px}+{py}")
+        self.top.withdraw()
 
         title_row = tk.Frame(self.top, bg=bg)
-        title_row.pack(fill="x", padx=20, pady=(18, 6))
+        title_row.pack(fill="x", padx=px(20), pady=px((18, 6)))
 
         _icon_badge(title_row, bg, glyph, confirm_bg).pack(side="left")
 
@@ -166,7 +180,7 @@ class ConfirmDialog:
             font=FontEngine.get("header"),
             bg=bg,
             fg=fg,
-        ).pack(side="left", padx=(12, 0))
+        ).pack(side="left", padx=px((12, 0)))
 
         tk.Label(
             self.top,
@@ -174,12 +188,12 @@ class ConfirmDialog:
             font=FontEngine.get("body"),
             bg=bg,
             fg=muted,
-            wraplength=410,
+            wraplength=px(410),
             justify="left",
-        ).pack(anchor="w", padx=20, pady=(0, 18))
+        ).pack(anchor="w", padx=px(20), pady=px((0, 18)))
 
         btn_row = tk.Frame(self.top, bg=bg)
-        btn_row.pack(fill="x", padx=20, pady=(0, 18))
+        btn_row.pack(fill="x", padx=px(20), pady=px((0, 18)))
 
         confirm_btn = CustomButton(
             btn_row,
@@ -192,7 +206,7 @@ class ConfirmDialog:
             activeforeground=confirm_fg,
             corner_radius=theme.RADIUS_MD,
         )
-        confirm_btn.pack(side="left", padx=(0, 8))
+        confirm_btn.pack(side="left", padx=px((0, 8)))
 
         cancel_btn = CustomButton(
             btn_row,
@@ -209,7 +223,7 @@ class ConfirmDialog:
         cancel_btn.pack(side="left")
 
         self.top.protocol("WM_DELETE_WINDOW", lambda: self._close(False))
-        parent.wait_window(self.top)
+        _open(self.top, parent)
 
     def _close(self, result: bool) -> None:
         self.result = result
@@ -262,16 +276,10 @@ class RestoreFailedDialog:
         self.top.configure(bg=bg)
         self.top.resizable(False, False)
         self.top.transient(parent)
-        self.top.grab_set()
-
-        parent.update_idletasks()
-        w, h = 480, 290
-        px = parent.winfo_x() + (parent.winfo_width() - w) // 2
-        py = parent.winfo_y() + (parent.winfo_height() - h) // 2
-        self.top.geometry(f"{w}x{h}+{px}+{py}")
+        self.top.withdraw()
 
         title_row = tk.Frame(self.top, bg=bg)
-        title_row.pack(fill="x", padx=20, pady=(18, 6))
+        title_row.pack(fill="x", padx=px(20), pady=px((18, 6)))
 
         _icon_badge(title_row, bg, "!", theme.WARNING).pack(side="left")
 
@@ -281,7 +289,7 @@ class RestoreFailedDialog:
             font=FontEngine.get("header"),
             bg=bg,
             fg=fg,
-        ).pack(side="left", padx=(12, 0))
+        ).pack(side="left", padx=px((12, 0)))
 
         tk.Label(
             self.top,
@@ -294,12 +302,12 @@ class RestoreFailedDialog:
             font=FontEngine.get("body"),
             bg=bg,
             fg=muted,
-            wraplength=430,
+            wraplength=px(430),
             justify="left",
-        ).pack(anchor="w", padx=20, pady=(0, 18))
+        ).pack(anchor="w", padx=px(20), pady=px((0, 18)))
 
         btn_row = tk.Frame(self.top, bg=bg)
-        btn_row.pack(fill="x", padx=20, pady=(0, 18))
+        btn_row.pack(fill="x", padx=px(20), pady=px((0, 18)))
 
         for text, result, is_primary in [
             ("Try Again", "retry", True),
@@ -318,10 +326,10 @@ class RestoreFailedDialog:
                 corner_radius=theme.RADIUS_MD,
                 border_color=None if is_primary else theme.BORDER,
             )
-            btn.pack(side="left", padx=(0, 8))
+            btn.pack(side="left", padx=px((0, 8)))
 
         self.top.protocol("WM_DELETE_WINDOW", lambda: self._close("abort"))
-        parent.wait_window(self.top)
+        _open(self.top, parent)
 
     def _close(self, result: RestoreFailedResult) -> None:
         self.result = result
@@ -349,18 +357,11 @@ class PreviewReportDialog:
         self.top = tk.Toplevel(parent)
         self.top.title("Preview Report — no changes made")
         self.top.configure(bg=bg)
-        self.top.resizable(False, False)
         self.top.transient(parent)
-        self.top.grab_set()
-
-        parent.update_idletasks()
-        w, h = 620, 460
-        px = parent.winfo_x() + (parent.winfo_width() - w) // 2
-        py = parent.winfo_y() + (parent.winfo_height() - h) // 2
-        self.top.geometry(f"{w}x{h}+{px}+{py}")
+        self.top.withdraw()
 
         title_row = tk.Frame(self.top, bg=bg)
-        title_row.pack(fill="x", padx=20, pady=(18, 4))
+        title_row.pack(fill="x", padx=px(20), pady=px((18, 4)))
 
         _icon_badge(title_row, bg, "\u2713", theme.SUCCESS).pack(side="left")
 
@@ -370,7 +371,7 @@ class PreviewReportDialog:
             font=FontEngine.get("header"),
             bg=bg,
             fg=fg,
-        ).pack(side="left", padx=(12, 0))
+        ).pack(side="left", padx=px((12, 0)))
 
         tk.Label(
             self.top,
@@ -378,7 +379,7 @@ class PreviewReportDialog:
             font=FontEngine.get("body"),
             bg=bg,
             fg=accent,
-        ).pack(anchor="w", padx=20, pady=(0, 10))
+        ).pack(anchor="w", padx=px(20), pady=px((0, 10)))
 
         text = scrolledtext.ScrolledText(
             self.top,
@@ -391,7 +392,6 @@ class PreviewReportDialog:
             state="disabled",
             height=14,
         )
-        text.pack(fill="both", expand=True, padx=20, pady=(0, 10))
         text.configure(state="normal")
         if entries:
             for index, entry in enumerate(entries, start=1):
@@ -404,13 +404,13 @@ class PreviewReportDialog:
             )
         text.configure(state="disabled")
 
-        tk.Label(
+        footer = tk.Label(
             self.top,
             text="PREVIEW ONLY \u2014 no changes were made.",
             font=FontEngine.get("small"),
             bg=bg,
             fg=muted,
-        ).pack(anchor="w", padx=20, pady=(0, 12))
+        )
 
         close_btn = CustomButton(
             self.top,
@@ -423,10 +423,15 @@ class PreviewReportDialog:
             activeforeground=theme.ON_PRIMARY,
             corner_radius=theme.RADIUS_MD,
         )
-        close_btn.pack(anchor="e", padx=20, pady=(0, 18))
+
+        # Packed from the bottom up, so on a short screen the list shrinks
+        # and the Close button stays.
+        close_btn.pack(side="bottom", anchor="e", padx=px(20), pady=px((0, 18)))
+        footer.pack(side="bottom", anchor="w", padx=px(20), pady=px((0, 12)))
+        text.pack(fill="both", expand=True, padx=px(20), pady=px((0, 10)))
 
         self.top.protocol("WM_DELETE_WINDOW", self._close)
-        parent.wait_window(self.top)
+        _open(self.top, parent, width=620, height=460)
 
     def _close(self) -> None:
         self.top.grab_release()

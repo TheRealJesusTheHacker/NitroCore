@@ -48,6 +48,15 @@ class CustomLabel:
         """Exposes standard Tkinter grid layout parameters."""
         self.label.grid(**kwargs)
 
+    def wrap_to_width(self) -> None:
+        """Re-wrap the text whenever the label's width changes. Pack fill="x"."""
+
+        def rewrap(event: tk.Event) -> None:
+            # Tk adds a pixel of padding on each side of the wrapped text.
+            self.label.configure(wraplength=max(1, event.width - 2))
+
+        self.label.bind("<Configure>", rewrap, add="+")
+
     def bind(self, sequence: str, func, add: Optional[str] = None) -> str:
         """Proxies listener events directly down to the underlying Tkinter text layer."""
         return self.label.bind(sequence, func, add)

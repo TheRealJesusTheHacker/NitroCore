@@ -5,6 +5,26 @@ All notable changes to NitroCore are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- **The window is usable at every Windows display scale.** Text grew with
+  the scale setting but the window was locked at 980x780 real pixels, so on
+  a 4K screen at 300% every tab, the preview switch and Run All were cut
+  off with no way to reach them. The window, spacing and dialogs now grow
+  with the scale, the window can be resized and maximized, and it scrolls
+  when the screen is too short for everything.
+- **All four stat cards show.** The first cards took the whole row and
+  squeezed the Disk and Power cards out, even at 100%.
+- Dialogs size themselves to their text, so long messages no longer push
+  the buttons out of view.
+
+### Changed
+- On a second monitor with a different scale, Windows now resizes the
+  window to match (slightly soft text) instead of leaving it the wrong size.
+
+### Added
+- Layout tests that build the real window at 100-300% scaling, run by a
+  new step in the Windows CI job.
+
 ## [1.1.7] - 2026-11-25
 
 Fix release: the 1.1.6 Windows packages could not launch. No optimizer

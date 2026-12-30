@@ -11,6 +11,7 @@ import tkinter.font as tkfont
 from typing import Callable, Optional
 
 from source.gui import theme
+from source.gui.scale import px
 
 
 class _ButtonLabelProxy:
@@ -57,10 +58,10 @@ class CustomButton:
         self.hover_foreground = activeforeground
         self._text = text
         self._text_fg = fg
-        self._radius = corner_radius
+        self._radius = px(corner_radius)
         self._anchor = anchor
-        self._padx = padx
-        self._pady = pady
+        self._padx = px(padx)
+        self._pady = px(pady)
         self._border_color = border_color
         self._pressed = False
         self._inside = False
@@ -72,8 +73,8 @@ class CustomButton:
         except Exception:
             canvas_bg = bg
 
-        height = self._font.metrics("linespace") + pady * 2
-        width = self._font.measure(text) + padx * 2
+        height = self._font.metrics("linespace") + self._pady * 2
+        width = self._font.measure(text) + self._padx * 2
 
         self.canvas = tk.Canvas(
             parent,
@@ -124,6 +125,7 @@ class CustomButton:
             return
         c.delete("btn")
         if self._border_color:
+            line = px(1)
             theme.rounded_rect(
                 c,
                 0.5,
@@ -137,11 +139,11 @@ class CustomButton:
             )
             theme.rounded_rect(
                 c,
-                1.5,
-                1.5,
-                w - 1.5,
-                h - 1.5,
-                max(1, self._radius - 1),
+                0.5 + line,
+                0.5 + line,
+                w - 0.5 - line,
+                h - 0.5 - line,
+                max(1, self._radius - line),
                 fill=self._current_fill(),
                 outline="",
                 tags="btn",

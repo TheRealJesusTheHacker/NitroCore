@@ -7,6 +7,7 @@ from source.gui import theme
 from source.gui.fonts import FontEngine
 from source.gui.frame import CustomFrame
 from source.gui.label import CustomLabel
+from source.gui.scale import px
 from source.modules.async_worker import AsyncWorker
 from source.modules.system_stats import SystemStats
 
@@ -46,7 +47,7 @@ class StatsHeader:
         self._stopped = False
 
         container = CustomFrame(parent, bg_color=bg_color)
-        container.pack(fill="x", pady=(0, theme.PAD_MD))
+        container.pack(fill="x", pady=px((0, theme.PAD_MD)))
         self.container = container
 
         inner = tk.Frame(container.canvas, bg=bg_color)
@@ -69,7 +70,7 @@ class StatsHeader:
             padx=theme.PAD_LG,
             pady=theme.PAD_MD,
         )
-        card.pack(side="left", fill="x", expand=True, padx=(0, theme.PAD_SM))
+        card.pack(side="left", fill="x", expand=True, padx=px((0, theme.PAD_SM)))
 
         title_lbl = CustomLabel(
             parent=card.canvas,
@@ -87,7 +88,7 @@ class StatsHeader:
             bg=self.card_color,
             fg=self.accent_color,
         )
-        value_lbl.pack(anchor="w", pady=(2, 0))
+        value_lbl.pack(anchor="w", pady=px((2, 0)))
         self._value_labels[key] = value_lbl
 
         hint_lbl = CustomLabel(

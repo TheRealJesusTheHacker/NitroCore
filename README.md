@@ -62,7 +62,7 @@ Profile metadata (labels, taglines, descriptions, accent colors) lives in `PROFI
 
 ### Tabbed dashboard
 
-The GUI is a custom-built tkinter interface (980×780, non-resizable) with six tabs. Every tab carries a risk label — **High**, **Medium**, or **Low** — so you know what you're getting into before you click:
+The GUI is a custom-built tkinter interface (980×780 at 100% Windows scaling; it grows with your display scale, can be resized, and scrolls when the screen is short) with six tabs. Every tab carries a risk label — **High**, **Medium**, or **Low** — so you know what you're getting into before you click:
 
 | Tab | Risk | What it does |
 |-----|------|--------------|

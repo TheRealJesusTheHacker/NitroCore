@@ -6,6 +6,7 @@ import tkinter.ttk as ttk
 from source.gui import theme
 from source.gui.fonts import FontEngine
 from source.gui.label import CustomLabel
+from source.gui.scale import px
 
 
 class ProgressPanel:
@@ -33,12 +34,12 @@ class ProgressPanel:
         self.frame = tk.Frame(
             parent,
             bg=theme.CARD,
-            highlightthickness=1,
+            highlightthickness=px(1),
             highlightbackground=theme.BORDER_SOFT,
-            padx=theme.PAD_LG,
-            pady=theme.PAD_MD,
+            padx=px(theme.PAD_LG),
+            pady=px(theme.PAD_MD),
         )
-        self.frame.pack(fill="x", pady=(0, theme.PAD_MD))
+        self.frame.pack(fill="x", pady=px((0, theme.PAD_MD)))
 
         self.status_lbl = CustomLabel(
             parent=self.frame,
@@ -58,7 +59,7 @@ class ProgressPanel:
             darkcolor=accent_color,
             lightcolor=accent_color,
             bordercolor=theme.BG_SUNKEN,
-            thickness=10,
+            thickness=px(10),
         )
 
         self.bar = ttk.Progressbar(
@@ -67,7 +68,7 @@ class ProgressPanel:
             mode="determinate",
             maximum=100,
         )
-        self.bar.pack(fill="x", pady=(8, 4))
+        self.bar.pack(fill="x", pady=px((8, 4)))
 
         self.summary_lbl = CustomLabel(
             parent=self.frame,
@@ -85,7 +86,7 @@ class ProgressPanel:
 
     def _show_bar(self, visible: bool) -> None:
         if visible:
-            self.bar.pack(fill="x", pady=(8, 4))
+            self.bar.pack(fill="x", pady=px((8, 4)))
             if self._summary_visible:
                 # Re-pack the summary so it stays below the bar.
                 self.summary_lbl.pack_forget()
